@@ -257,6 +257,147 @@
     .search-input:focus, select:focus { border-color: rgba(56, 189, 248, 0.55); }
     select { cursor: pointer; }
 
+    /* Multi-select League Checkbox Dropdown */
+    .league-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .league-trigger {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 7px 11px;
+      min-width: 175px;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .league-trigger.filtered {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: var(--accent-soft);
+      color: #BAE6FD;
+    }
+    .league-caret {
+      font-size: 10px;
+      color: var(--text-secondary);
+      transition: transform 0.15s ease;
+    }
+    .league-dropdown.open .league-caret {
+      transform: rotate(180deg);
+    }
+    .league-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      width: min(320px, 90vw);
+      background: var(--surface-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      z-index: 35;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .league-dropdown.open .league-menu {
+      display: flex;
+    }
+    .league-menu-top {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface);
+    }
+    .league-menu-search {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 9px;
+      outline: none;
+    }
+    .league-menu-search:focus { border-color: rgba(56, 189, 248, 0.55); }
+    .league-menu-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .league-menu-actions button {
+      flex: 1;
+      justify-content: center;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      background: var(--bg);
+    }
+    .league-options {
+      max-height: 310px;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .league-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--text);
+      user-select: none;
+      transition: background 0.1s ease;
+    }
+    .league-option:hover {
+      background: var(--surface-hover);
+    }
+    .league-option-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .league-option input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .league-option-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .league-option-count {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg);
+      padding: 1px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .league-menu-foot {
+      padding: 7px 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
     .range-label {
       font-size: 11.5px;
       color: var(--text-secondary);
@@ -566,7 +707,7 @@
         </div>
         <div>
           <h1>PolyPitch</h1>
-          <div class="brand-sub">Polymarket Soccer Fixture Feed · 40 League Mappings</div>
+          <div class="brand-sub">Polymarket Soccer Fixture Feed · Saved League Filter</div>
         </div>
       </div>
 
@@ -594,7 +735,7 @@
       <div class="kpi-card">
         <div class="kpi-label">Active Leagues</div>
         <div class="kpi-val tabular" id="kpiLeagues">—</div>
-        <div class="kpi-note" id="kpiSkippedNote">From league_mappings.json</div>
+        <div class="kpi-note" id="kpiSkippedNote">All leagues visible</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Total Liquidity</div>
@@ -634,9 +775,28 @@
       <div class="toolbar-row">
         <div class="filters-group">
           <input type="search" id="searchInput" class="search-input" placeholder="Search team, fixture, or league…" />
-          <select id="leagueSelect" aria-label="Filter by league">
-            <option value="all">All Leagues</option>
-          </select>
+
+          <div class="league-dropdown" id="leagueDropdown">
+            <button type="button" class="league-trigger" id="leagueFilterBtn" aria-haspopup="true" aria-expanded="false">
+              <span id="leagueFilterLabel">All Leagues</span>
+              <span class="league-caret">▼</span>
+            </button>
+            <div class="league-menu" id="leagueMenu" role="dialog" aria-label="Filter leagues">
+              <div class="league-menu-top">
+                <input type="search" id="leagueMenuSearch" class="league-menu-search" placeholder="Filter leagues…" />
+                <div class="league-menu-actions">
+                  <button type="button" id="leagueSelectAllBtn">Select All</button>
+                  <button type="button" id="leagueClearBtn">Clear</button>
+                </div>
+              </div>
+              <div class="league-options" id="leagueOptions"></div>
+              <div class="league-menu-foot">
+                <span id="leagueSavedNote">Saved automatically</span>
+                <span class="tabular" id="leagueMenuCount"></span>
+              </div>
+            </div>
+          </div>
+
           <select id="liqSelect" aria-label="Minimum game liquidity">
             <option value="0">Any Liquidity</option>
             <option value="1000">$1k+ Liq</option>
@@ -689,6 +849,8 @@
   </div>
 
   <script>
+    const LEAGUE_FILTER_STORAGE_KEY = "polypitch_league_filter_v1";
+
     const LEAGUE_MAP_FALLBACK = {
       "ucl": "soccer_uefa_champs_league", "ucl matchday": "soccer_uefa_champs_league",
       "uel": "soccer_uefa_europa_league",
@@ -772,6 +934,32 @@
       soccer_korea_kleague1: "K League 1"
     };
 
+    function loadSavedLeagueFilter() {
+      try {
+        const raw = localStorage.getItem(LEAGUE_FILTER_STORAGE_KEY);
+        if (!raw) return { mode: "all", selected: new Set() };
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.mode === "custom" && Array.isArray(parsed.selected)) {
+          return { mode: "custom", selected: new Set(parsed.selected) };
+        }
+      } catch {}
+      return { mode: "all", selected: new Set() };
+    }
+
+    function saveLeagueFilter() {
+      try {
+        localStorage.setItem(
+          LEAGUE_FILTER_STORAGE_KEY,
+          JSON.stringify({
+            mode: state.leagueFilterMode,
+            selected: [...state.selectedLeagues]
+          })
+        );
+      } catch {}
+    }
+
+    const initialLeagueFilter = loadSavedLeagueFilter();
+
     const state = {
       fixtures: [],
       meta: null,
@@ -781,7 +969,10 @@
       oddsFormat: "prob", // prob | dec
       groupBy: "day",     // day | league
       search: "",
-      league: "all",
+      leagueFilterMode: initialLeagueFilter.mode, // "all" | "custom"
+      selectedLeagues: initialLeagueFilter.selected,
+      leagueSearch: "",
+      availableLeagues: [], // [{ key, label, count }]
       minLiq: 0,
       selectedId: null
     };
@@ -837,8 +1028,7 @@
         const nextEnd = new Date(now.getTime() + 14 * 86400000);
         return { thisStart, thisEnd, nextStart, nextEnd };
       }
-      // Calendar Mon 00:00 -> Sun 23:59:59.999 in local browser timezone
-      const day = now.getDay(); // 0=Sun..6=Sat
+      const day = now.getDay();
       const diffToMon = (day === 0 ? -6 : 1 - day);
       const monThis = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon, 0, 0, 0, 0);
       const thisStart = new Date(Math.max(monThis.getTime(), now.getTime() - 2 * 3600000));
@@ -1018,19 +1208,102 @@
       return fixtures;
     }
 
+    function isLeagueSelected(key) {
+      if (state.leagueFilterMode === "all") return true;
+      return state.selectedLeagues.has(key);
+    }
+
     function updateLeagueDropdown() {
-      const sel = $("leagueSelect");
-      const current = state.league;
       const counts = new Map();
       for (const fx of state.fixtures) {
         const key = fx.league_key || "other";
-        counts.set(key, { label: fx.league_label || key, count: (counts.get(key)?.count || 0) + 1 });
+        const prev = counts.get(key);
+        counts.set(key, {
+          key,
+          label: fx.league_label || key,
+          count: (prev?.count || 0) + 1
+        });
       }
-      const sorted = [...counts.entries()].sort((a, b) => b[1].count - a[1].count || a[1].label.localeCompare(b[1].label));
-      sel.innerHTML = `<option value="all">All Leagues (${state.fixtures.length})</option>` +
-        sorted.map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)} (${v.count})</option>`).join("");
-      sel.value = counts.has(current) ? current : "all";
-      state.league = sel.value;
+      state.availableLeagues = [...counts.values()].sort(
+        (a, b) => b.count - a.count || a.label.localeCompare(b.label)
+      );
+      renderLeagueMenu();
+    }
+
+    function renderLeagueMenu() {
+      const totalLeagues = state.availableLeagues.length;
+      const checkedCount = state.availableLeagues.filter((l) => isLeagueSelected(l.key)).length;
+      const trigger = $("leagueFilterBtn");
+      const labelEl = $("leagueFilterLabel");
+
+      if (state.leagueFilterMode === "all" || (totalLeagues > 0 && checkedCount === totalLeagues)) {
+        labelEl.textContent = `All Leagues (${totalLeagues})`;
+        trigger.classList.remove("filtered");
+      } else if (checkedCount === 0) {
+        labelEl.textContent = "0 Leagues Selected";
+        trigger.classList.add("filtered");
+      } else if (checkedCount === 1) {
+        const only = state.availableLeagues.find((l) => isLeagueSelected(l.key));
+        labelEl.textContent = only ? only.label : "1 League";
+        trigger.classList.add("filtered");
+      } else {
+        labelEl.textContent = `${checkedCount} / ${totalLeagues} Leagues`;
+        trigger.classList.add("filtered");
+      }
+
+      $("leagueMenuCount").textContent = `${checkedCount}/${totalLeagues} ticked`;
+
+      const q = state.leagueSearch.trim().toLowerCase();
+      const filteredLeagues = q
+        ? state.availableLeagues.filter((l) => l.label.toLowerCase().includes(q) || l.key.toLowerCase().includes(q))
+        : state.availableLeagues;
+
+      const optionsEl = $("leagueOptions");
+      if (filteredLeagues.length === 0) {
+        optionsEl.innerHTML = `<div class="meta-note" style="padding:10px 8px; text-align:center;">No leagues match "${esc(q)}"</div>`;
+        return;
+      }
+
+      optionsEl.innerHTML = filteredLeagues.map((l) => `
+        <label class="league-option">
+          <span class="league-option-left">
+            <input type="checkbox" data-league-key="${esc(l.key)}" ${isLeagueSelected(l.key) ? "checked" : ""} />
+            <span class="league-option-name" title="${esc(l.label)}">${esc(l.label)}</span>
+          </span>
+          <span class="league-option-count tabular">${l.count}</span>
+        </label>
+      `).join("");
+
+      optionsEl.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+        cb.addEventListener("change", (e) => {
+          const key = e.target.dataset.leagueKey;
+          if (state.leagueFilterMode === "all") {
+            state.selectedLeagues = new Set(state.availableLeagues.map((l) => l.key));
+            state.leagueFilterMode = "custom";
+          }
+          if (e.target.checked) state.selectedLeagues.add(key);
+          else state.selectedLeagues.delete(key);
+
+          // If user manually re-checked every available league, return to "all"
+          if (state.availableLeagues.length > 0 && state.availableLeagues.every((l) => state.selectedLeagues.has(l.key))) {
+            state.leagueFilterMode = "all";
+            state.selectedLeagues.clear();
+          }
+          saveLeagueFilter();
+          renderLeagueMenu();
+          render();
+        });
+      });
+    }
+
+    function openLeagueMenu() {
+      $("leagueDropdown").classList.add("open");
+      $("leagueFilterBtn").setAttribute("aria-expanded", "true");
+    }
+
+    function closeLeagueMenu() {
+      $("leagueDropdown").classList.remove("open");
+      $("leagueFilterBtn").setAttribute("aria-expanded", "false");
     }
 
     function render() {
@@ -1038,7 +1311,7 @@
       const q = state.search.trim().toLowerCase();
 
       const matchesFilters = (fx) => {
-        if (state.league !== "all" && fx.league_key !== state.league) return false;
+        if (!isLeagueSelected(fx.league_key || "other")) return false;
         if ((fx.total_liquidity || 0) < state.minLiq) return false;
         if (q) {
           const hay = `${fx.title} ${fx.league_label} ${(fx.raw_tags || []).join(" ")}`.toLowerCase();
@@ -1079,9 +1352,11 @@
       $("kpiLeagues").textContent = uniqueLeagues.size;
       $("kpiLiquidity").textContent = fmtUsd(totalLiq);
       $("kpiSpread").textContent = medSpread !== null ? `${medSpread.toFixed(1)}¢` : "—";
-      $("kpiSkippedNote").textContent = state.meta && state.meta.skipped_by_league_json
-        ? `${state.meta.skipped_by_league_json} skipped via JSON`
-        : "From league_mappings.json";
+
+      const checkedCount = state.availableLeagues.filter((l) => isLeagueSelected(l.key)).length;
+      $("kpiSkippedNote").textContent = state.leagueFilterMode === "custom"
+        ? `${checkedCount} of ${state.availableLeagues.length} ticked (saved)`
+        : "All leagues visible";
 
       $("demoBanner").classList.toggle("hidden", state.sourceMode !== "demo");
 
@@ -1105,15 +1380,18 @@
       }
 
       if (visible.length === 0) {
+        const noLeaguesTicked = state.leagueFilterMode === "custom" && checkedCount === 0;
         container.innerHTML = `
           <div class="empty-state">
-            <h3>No fixtures match your current filters</h3>
-            <p>Try switching to <strong>${state.weekTab === "this" ? "Next Week" : "This Week"}</strong>, clearing search, or lowering the minimum liquidity filter.</p>
+            <h3>${noLeaguesTicked ? "No leagues selected" : "No fixtures match your current filters"}</h3>
+            <p>${noLeaguesTicked
+              ? "Open the <strong>Leagues</strong> filter above and tick the competitions you want to track."
+              : `Try switching to <strong>${state.weekTab === "this" ? "Next Week" : "This Week"}</strong>, clearing search, checking more leagues, or lowering the minimum liquidity filter.`
+            }</p>
           </div>`;
         return;
       }
 
-      // Group rows
       const groups = new Map();
       for (const fx of visible) {
         const dt = new Date(fx.kickoff_utc);
@@ -1278,10 +1556,6 @@
       if (m) {
         html += `<br>Last sync: ${esc(m.generated_at_utc ? new Date(m.generated_at_utc).toLocaleString() : "Never")}`;
         html += `<br>Horizon: ${m.horizon_hours || 336}h · Min game liq: $${m.min_game_liquidity || 0} · Max spread: ${m.max_spread ? (m.max_spread * 100).toFixed(0) + "¢" : "—"}`;
-        if (m.unmapped_tag_samples && m.unmapped_tag_samples.length) {
-          const sampleStr = m.unmapped_tag_samples.slice(0, 8).map((x) => `${x.tag} (${x.count})`).join(", ");
-          html += `<br>Unmapped tags skipped: ${esc(sampleStr)}`;
-        }
       }
       $("sourceMeta").innerHTML = html;
       $("sourceModal").classList.add("open");
@@ -1315,7 +1589,7 @@
 
     function activateDemo() {
       state.sourceMode = "demo";
-      state.meta = { generated_at_utc: new Date().toISOString(), horizon_hours: 336, min_game_liquidity: 1000, max_spread: 0.15, skipped_by_league_json: 14 };
+      state.meta = { generated_at_utc: new Date().toISOString(), horizon_hours: 336, min_game_liquidity: 1000, max_spread: 0.15 };
       state.fixtures = buildDemoFixtures();
       setSyncBadge("warn", "Sample preview active");
       updateLeagueDropdown();
@@ -1385,8 +1659,34 @@
     });
 
     $("searchInput").addEventListener("input", (e) => { state.search = e.target.value; render(); });
-    $("leagueSelect").addEventListener("change", (e) => { state.league = e.target.value; render(); });
     $("liqSelect").addEventListener("change", (e) => { state.minLiq = Number(e.target.value || 0); render(); });
+
+    // Multi-select league dropdown events
+    $("leagueFilterBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      if ($("leagueDropdown").classList.contains("open")) closeLeagueMenu();
+      else openLeagueMenu();
+    });
+    $("leagueMenu").addEventListener("click", (e) => e.stopPropagation());
+    $("leagueMenuSearch").addEventListener("input", (e) => {
+      state.leagueSearch = e.target.value;
+      renderLeagueMenu();
+    });
+    $("leagueSelectAllBtn").addEventListener("click", () => {
+      state.leagueFilterMode = "all";
+      state.selectedLeagues.clear();
+      saveLeagueFilter();
+      renderLeagueMenu();
+      render();
+    });
+    $("leagueClearBtn").addEventListener("click", () => {
+      state.leagueFilterMode = "custom";
+      state.selectedLeagues.clear();
+      saveLeagueFilter();
+      renderLeagueMenu();
+      render();
+    });
+    document.addEventListener("click", () => closeLeagueMenu());
 
     $("refreshBtn").addEventListener("click", loadLiveFeed);
     $("modalRefreshBtn").addEventListener("click", () => { closeSourceModal(); loadLiveFeed(); });
@@ -1396,7 +1696,13 @@
     $("loadDemoBtn").addEventListener("click", activateDemo);
     $("closeDrawerBtn").addEventListener("click", closeDrawer);
     $("backdrop").addEventListener("click", closeDrawer);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeDrawer(); closeSourceModal(); } });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeDrawer();
+        closeSourceModal();
+        closeLeagueMenu();
+      }
+    });
 
     const dz = $("dropzone");
     dz.addEventListener("click", () => $("fileInput").click());
