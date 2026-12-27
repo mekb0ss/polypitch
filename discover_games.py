@@ -2,8 +2,8 @@
 Polymarket Soccer Fixture Discovery & Cloud JSON Feed Builder.
 
 Connects directly to Polymarket's public Gamma API (no auth required),
-filters events using league_mappings.json (40 canonical active leagues),
-applies liquidity & spread gates, and outputs either:
+uses league_mappings.json for friendly display names where available while
+keeping ALL soccer leagues/matches, applies liquidity & spread gates, and outputs either:
   1) The legacy Excel-compatible CSV (default when run with no flags), and/or
   2) A normalized fixtures.json feed for the PolyPitch static web dashboard.
 """
@@ -564,8 +564,9 @@ def fetch_and_process_soccer_games(
     max_offset: int | None = None,
 ) -> tuple[list[dict], dict]:
     """
-    Retrieves soccer fixtures from Polymarket Gamma API, filters strictly via
-    league_mappings.json, and returns (legacy_csv_rows, normalized_feed_payload).
+    Retrieves soccer fixtures from Polymarket Gamma API, keeps ALL leagues/matches
+    (using league_mappings.json only for friendly display names), and returns
+    (legacy_csv_rows, normalized_feed_payload).
     """
     horizon_hours = horizon_hours if horizon_hours is not None else get_scan_horizon_hours()
     min_game_liquidity = (
@@ -686,17 +687,17 @@ def fetch_and_process_soccer_games(
             elif ev_status == "skip" and group_status != "active":
                 group_status = "skip"
 
-        if group_status == "skip":
-            skipped_by_league_json += 1
-            continue
-        if group_status == "unmapped":
-            for lbl in combined_raw_tags:
-                if lbl.lower() not in _IGNORED_TAGS:
-                    unmapped_tag_counter[lbl] += 1
-            if not include_unmapped:
-                skipped_unmapped += 1
-                continue
-            league_key = "unmapped_soccer"
+        raw_league_label = next(
+            (lbl for lbl in combined_raw_tags if lbl.lower() not in _IGNORED_TAGS),
+            "Other Soccer",
+        )
+        if group_status != "active" or league_key is None:
+            league_key = "raw_" + (re.sub(r"[^a-z0-9]+", "_", raw_league_label.lower()).strip("_") or "other_soccer")
+            league_display_label = raw_league_label
+        else:
+            league_display_label = LEAGUE_DISPLAY_NAMES.get(
+                league_key, league_key.replace("soccer_", "").replace("_", " ").title()
+            )
 
         # Entire game liquidity across all grouped markets
         total_game_liquidity = 0.0
@@ -843,7 +844,7 @@ def fetch_and_process_soccer_games(
                 "id": primary_event_slug or re.sub(r"[^a-z0-9]+", "-", root_title.lower()).strip("-"),
                 "title": root_title,
                 "league_key": league_key,
-                "league_label": LEAGUE_DISPLAY_NAMES.get(league_key, league_key.replace("soccer_", "").replace("_", " ").title()),
+                "league_label": league_display_label,
                 "kickoff_utc": primary_ko_utc.isoformat().replace("+00:00", "Z"),
                 "total_liquidity": round(total_game_liquidity, 2),
                 "total_volume_24h": round(total_volume_24h, 2),
@@ -858,11 +859,14 @@ def fetch_and_process_soccer_games(
     fixtures.sort(key=lambda x: (x["kickoff_utc"], -x["total_liquidity"]))
 
     active_league_counts: Counter[str] = Counter(fx["league_key"] for fx in fixtures)
+    league_labels_by_key = {fx["league_key"]: fx["league_label"] for fx in fixtures}
     active_leagues_summary = sorted(
         [
             {
                 "key": k,
-                "label": LEAGUE_DISPLAY_NAMES.get(k, k.replace("soccer_", "").replace("_", " ").title()),
+                "label": league_labels_by_key.get(
+                    k, LEAGUE_DISPLAY_NAMES.get(k, k.replace("soccer_", "").replace("_", " ").title())
+                ),
                 "count": c,
             }
             for k, c in active_league_counts.items()
