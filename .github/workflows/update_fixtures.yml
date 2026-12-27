@@ -41,15 +41,15 @@ jobs:
 
       - name: Run discover_games.py (14-day horizon)
         run: |
-       python discover_games.py \
-         --horizon-hours 336 \
-         --min-game-liquidity 100 \
-         --min-market-liq-24h 0 \
-         --min-market-liq-later 0 \
-         --max-spread 0.50 \
-         --league-map league_mappings.json \
-         --json data/fixtures.json \
-         --no-csv
+          python discover_games.py \
+            --horizon-hours 336 \
+            --min-game-liquidity 100 \
+            --min-market-liq-24h 0 \
+            --min-market-liq-later 0 \
+            --max-spread 0.50 \
+            --league-map league_mappings.json \
+            --json data/fixtures.json \
+            --no-csv
 
       - name: Commit and push updated fixtures.json
         run: |
