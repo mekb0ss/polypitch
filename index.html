@@ -45,6 +45,23 @@
 
     .tabular { font-variant-numeric: tabular-nums; }
 
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+
+    .spin-icon {
+      display: inline-block;
+      line-height: 1;
+    }
+    .is-loading .spin-icon {
+      animation: spin 0.8s linear infinite;
+    }
+
     .container {
       max-width: 1180px;
       margin: 0 auto;
@@ -95,7 +112,7 @@
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
@@ -110,6 +127,11 @@
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+    .status-pill.syncing {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #BAE6FD;
     }
 
     .dot {
@@ -122,6 +144,10 @@
     .dot.ok { background: var(--emerald); box-shadow: 0 0 0 3px var(--emerald-soft); }
     .dot.warn { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
     .dot.err { background: var(--rose); box-shadow: 0 0 0 3px var(--rose-soft); }
+    .dot.sync {
+      background: var(--accent);
+      animation: pulse-ring 1.3s ease-out infinite;
+    }
 
     button, .btn {
       font-family: inherit;
@@ -136,15 +162,16 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
     }
-    button:hover { background: var(--surface-hover); border-color: var(--border-strong); }
-    button.primary {
+    button:hover, .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+    button:disabled { opacity: 0.65; cursor: wait; }
+    button.primary, .btn.primary {
       background: var(--accent-soft);
       border-color: rgba(56, 189, 248, 0.35);
       color: #BAE6FD;
     }
-    button.primary:hover { background: rgba(56, 189, 248, 0.2); }
+    button.primary:hover, .btn.primary:hover { background: rgba(56, 189, 248, 0.2); }
 
     /* KPI Strip */
     .kpi-strip {
@@ -242,7 +269,7 @@
       flex-wrap: wrap;
       flex: 1;
     }
-    .search-input, select {
+    .search-input, select, .text-input {
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
@@ -254,7 +281,8 @@
       transition: border-color 0.14s ease;
     }
     .search-input { min-width: 210px; flex: 1; max-width: 310px; }
-    .search-input:focus, select:focus { border-color: rgba(56, 189, 248, 0.55); }
+    .text-input { width: 100%; }
+    .search-input:focus, select:focus, .text-input:focus { border-color: rgba(56, 189, 248, 0.55); }
     select { cursor: pointer; }
 
     /* Multi-select League Checkbox Dropdown */
@@ -284,9 +312,7 @@
       color: var(--text-secondary);
       transition: transform 0.15s ease;
     }
-    .league-dropdown.open .league-caret {
-      transform: rotate(180deg);
-    }
+    .league-dropdown.open .league-caret { transform: rotate(180deg); }
     .league-menu {
       position: absolute;
       top: calc(100% + 6px);
@@ -301,9 +327,7 @@
       flex-direction: column;
       overflow: hidden;
     }
-    .league-dropdown.open .league-menu {
-      display: flex;
-    }
+    .league-dropdown.open .league-menu { display: flex; }
     .league-menu-top {
       padding: 10px;
       border-bottom: 1px solid var(--border);
@@ -358,9 +382,7 @@
       user-select: none;
       transition: background 0.1s ease;
     }
-    .league-option:hover {
-      background: var(--surface-hover);
-    }
+    .league-option:hover { background: var(--surface-hover); }
     .league-option-left {
       display: flex;
       align-items: center;
@@ -624,11 +646,7 @@
       margin-bottom: 7px;
     }
     .dm-grid span strong { display: block; color: var(--text); font-weight: 600; margin-top: 1px; }
-    .copy-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .copy-row { display: flex; flex-wrap: wrap; gap: 6px; }
     .copy-btn {
       font-size: 11px;
       padding: 4px 8px;
@@ -650,12 +668,13 @@
     }
     .modal.open { display: grid; }
     .modal-card {
-      width: min(520px, 100%);
+      width: min(540px, 100%);
+      max-height: 92vh;
       background: var(--surface);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
-      overflow: hidden;
+      overflow-y: auto;
     }
     .modal-head {
       padding: 16px 20px;
@@ -665,10 +684,39 @@
       align-items: center;
     }
     .modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .modal-section {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .modal-section h4 {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 520px) { .field-grid { grid-template-columns: 1fr; } }
+    .field-label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
     .dropzone {
       border: 1.5px dashed var(--border-strong);
       border-radius: var(--radius-sm);
-      padding: 24px 16px;
+      padding: 20px 16px;
       text-align: center;
       color: var(--text-secondary);
       cursor: pointer;
@@ -716,13 +764,23 @@
           <span class="dot" id="syncDot"></span>
           <span id="syncText">Loading fixtures.json…</span>
         </span>
-        <button id="refreshBtn" title="Reload ./data/fixtures.json">↻ Refresh</button>
+        <button id="refreshBtn" title="Reload the latest saved ./data/fixtures.json file">
+          <span class="spin-icon">↻</span>
+          <span id="refreshBtnText">Reload Feed</span>
+        </button>
+        <button id="runSyncBtn" class="primary" title="Trigger discover_games.py via GitHub Actions">
+          <span class="spin-icon" id="runSyncIcon">⚡</span>
+          <span id="runSyncBtnText">Run Sync</span>
+        </button>
+        <a id="actionsLink" class="btn" href="#" target="_blank" rel="noopener noreferrer" title="Open GitHub Actions workflow page">
+          Actions ↗
+        </a>
         <button id="sourceBtn">Data Source</button>
       </div>
     </header>
 
     <div id="demoBanner" class="demo-banner hidden">
-      <span>Showing <strong>sample preview data</strong> only. Click <strong>Refresh</strong> once GitHub Actions has generated <code>data/fixtures.json</code>, or upload a CSV/JSON export.</span>
+      <span>Showing <strong>sample preview data</strong> only. Click <strong>Reload Feed</strong> once GitHub Actions has generated <code>data/fixtures.json</code>, or upload a CSV/JSON export.</span>
       <button id="exitDemoBtn">Return to Live Feed</button>
     </div>
 
@@ -830,10 +888,41 @@
   <div class="modal" id="sourceModal" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 style="font-size:15px; font-weight:600;">Data Source & Local Import</h3>
+        <h3 style="font-size:15px; font-weight:600;">Data Source & GitHub Sync</h3>
         <button id="closeModalBtn">✕</button>
       </div>
       <div class="modal-body">
+        <div class="modal-section">
+          <h4>Manual Cloud Sync (GitHub Actions API)</h4>
+          <div class="field-grid">
+            <label class="field-label">
+              Repository (owner/repo)
+              <input type="text" id="ghRepoInput" class="text-input" placeholder="username/polypitch" />
+            </label>
+            <label class="field-label">
+              Workflow File
+              <input type="text" id="ghWorkflowInput" class="text-input" placeholder="update_fixtures.yml" />
+            </label>
+          </div>
+          <div class="field-grid">
+            <label class="field-label">
+              Branch
+              <input type="text" id="ghBranchInput" class="text-input" placeholder="main" />
+            </label>
+            <label class="field-label">
+              GitHub Token (stored locally)
+              <input type="password" id="ghTokenInput" class="text-input" placeholder="github_pat_..." />
+            </label>
+          </div>
+          <div class="meta-note">
+            Create a fine-grained Personal Access Token scoped <strong>only</strong> to this repo with <strong>Actions: Read and write</strong>. It stays in your browser's <code>localStorage</code> and is never sent anywhere except <code>api.github.com</code>.
+          </div>
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span id="ghSaveMsg" class="meta-note"></span>
+            <button type="button" class="primary" id="saveGhConfigBtn">Save Sync Settings</button>
+          </div>
+        </div>
+
         <div class="dropzone" id="dropzone">
           <input type="file" id="fileInput" accept=".csv,.json" />
           <div style="font-weight:600; color:var(--text); margin-bottom:4px;">Drop a CSV or JSON file here</div>
@@ -842,7 +931,7 @@
         <div id="sourceMeta" class="meta-note"></div>
         <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
           <button id="loadDemoBtn">Load Sample Preview</button>
-          <button class="primary" id="modalRefreshBtn">Fetch Live ./data/fixtures.json</button>
+          <button class="primary" id="modalRefreshBtn">Reload ./data/fixtures.json</button>
         </div>
       </div>
     </div>
@@ -850,6 +939,7 @@
 
   <script>
     const LEAGUE_FILTER_STORAGE_KEY = "polypitch_league_filter_v1";
+    const GH_SYNC_STORAGE_KEY = "polypitch_gh_sync_v1";
 
     const LEAGUE_MAP_FALLBACK = {
       "ucl": "soccer_uefa_champs_league", "ucl matchday": "soccer_uefa_champs_league",
@@ -958,6 +1048,45 @@
       } catch {}
     }
 
+    function detectRepoFromHost() {
+      const host = window.location.hostname || "";
+      if (host.endsWith(".github.io")) {
+        const owner = host.replace(".github.io", "");
+        const parts = window.location.pathname.split("/").filter(Boolean);
+        const repo = parts[0] || host;
+        return `${owner}/${repo}`;
+      }
+      return "";
+    }
+
+    function loadGhConfig() {
+      const fallback = {
+        repo: detectRepoFromHost(),
+        workflow: "update_fixtures.yml",
+        branch: "main",
+        token: ""
+      };
+      try {
+        const raw = localStorage.getItem(GH_SYNC_STORAGE_KEY);
+        if (!raw) return fallback;
+        const p = JSON.parse(raw);
+        return {
+          repo: (p.repo || fallback.repo).trim(),
+          workflow: (p.workflow || "update_fixtures.yml").trim(),
+          branch: (p.branch || "main").trim(),
+          token: (p.token || "").trim()
+        };
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveGhConfig(cfg) {
+      try {
+        localStorage.setItem(GH_SYNC_STORAGE_KEY, JSON.stringify(cfg));
+      } catch {}
+    }
+
     const initialLeagueFilter = loadSavedLeagueFilter();
 
     const state = {
@@ -972,9 +1101,11 @@
       leagueFilterMode: initialLeagueFilter.mode, // "all" | "custom"
       selectedLeagues: initialLeagueFilter.selected,
       leagueSearch: "",
-      availableLeagues: [], // [{ key, label, count }]
+      availableLeagues: [],
       minLiq: 0,
-      selectedId: null
+      selectedId: null,
+      ghConfig: loadGhConfig(),
+      isSyncing: false
     };
 
     const $ = (id) => document.getElementById(id);
@@ -983,6 +1114,18 @@
       return String(s ?? "").replace(/[&<>"']/g, (c) => (
         { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
       ));
+    }
+
+    function updateActionsLink() {
+      const link = $("actionsLink");
+      const { repo, workflow } = state.ghConfig;
+      if (repo && repo.includes("/")) {
+        link.href = `https://github.com/${repo}/actions/workflows/${encodeURIComponent(workflow || "update_fixtures.yml")}`;
+        link.classList.remove("hidden");
+      } else {
+        link.href = "https://github.com";
+        link.title = "Set owner/repo in Data Source to jump straight to Actions";
+      }
     }
 
     function fmtOdds(prob) {
@@ -1044,7 +1187,24 @@
 
     function setSyncBadge(level, text) {
       $("syncDot").className = `dot ${level}`;
+      $("syncStatus").classList.toggle("syncing", level === "sync");
       $("syncText").textContent = text;
+    }
+
+    function setReloadLoading(loading) {
+      const btn = $("refreshBtn");
+      btn.disabled = loading;
+      btn.classList.toggle("is-loading", loading);
+      $("refreshBtnText").textContent = loading ? "Reloading…" : "Reload Feed";
+    }
+
+    function setCloudSyncLoading(loading, label) {
+      state.isSyncing = loading;
+      const btn = $("runSyncBtn");
+      btn.disabled = loading;
+      btn.classList.toggle("is-loading", loading);
+      $("runSyncIcon").textContent = loading ? "⟳" : "⚡";
+      $("runSyncBtnText").textContent = label || (loading ? "Syncing…" : "Run Sync");
     }
 
     function buildDemoFixtures() {
@@ -1284,7 +1444,6 @@
           if (e.target.checked) state.selectedLeagues.add(key);
           else state.selectedLeagues.delete(key);
 
-          // If user manually re-checked every available league, return to "all"
           if (state.availableLeagues.length > 0 && state.availableLeagues.every((l) => state.selectedLeagues.has(l.key))) {
             state.leagueFilterMode = "all";
             state.selectedLeagues.clear();
@@ -1368,7 +1527,7 @@
             <p>
               Your site is live and wired to <code>./data/fixtures.json</code>, which is still empty.
               Go to your GitHub repo → <strong>Actions</strong> → <strong>Update Polymarket Fixtures</strong> → <strong>Run workflow</strong>,
-              then click <strong>Refresh</strong> here (or upload a local CSV/JSON export to inspect immediately).
+              then click <strong>Reload Feed</strong> here (or upload a local CSV/JSON export to inspect immediately).
             </p>
             <div class="empty-actions">
               <button class="primary" onclick="loadLiveFeed()">↻ Check ./data/fixtures.json</button>
@@ -1551,6 +1710,12 @@
     }
 
     function openSourceModal() {
+      $("ghRepoInput").value = state.ghConfig.repo || "";
+      $("ghWorkflowInput").value = state.ghConfig.workflow || "update_fixtures.yml";
+      $("ghBranchInput").value = state.ghConfig.branch || "main";
+      $("ghTokenInput").value = state.ghConfig.token || "";
+      $("ghSaveMsg").textContent = state.ghConfig.token ? "Token saved in browser." : "";
+
       const m = state.meta;
       let html = `Source: <strong>${esc(state.sourceMode.toUpperCase())}</strong>`;
       if (m) {
@@ -1564,7 +1729,8 @@
     function closeSourceModal() { $("sourceModal").classList.remove("open"); }
 
     async function loadLiveFeed() {
-      setSyncBadge("", "Fetching fixtures.json…");
+      setReloadLoading(true);
+      if (!state.isSyncing) setSyncBadge("sync", "Reloading fixtures.json…");
       try {
         const resp = await fetch(`./data/fixtures.json?t=${Date.now()}`, { cache: "no-store" });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -1572,19 +1738,96 @@
         state.sourceMode = "live";
         state.meta = data.meta || null;
         state.fixtures = Array.isArray(data.fixtures) ? data.fixtures : [];
-        if (!state.meta?.generated_at_utc) {
-          setSyncBadge("warn", "Awaiting first cloud sync");
-        } else {
-          const ageHrs = (Date.now() - new Date(state.meta.generated_at_utc).getTime()) / 3600000;
-          setSyncBadge(ageHrs > 5 ? "warn" : "ok", `Synced ${fmtRelTime(state.meta.generated_at_utc)}`);
+        if (!state.isSyncing) {
+          if (!state.meta?.generated_at_utc) {
+            setSyncBadge("warn", "Awaiting first cloud sync");
+          } else {
+            const ageHrs = (Date.now() - new Date(state.meta.generated_at_utc).getTime()) / 3600000;
+            setSyncBadge(ageHrs > 5 ? "warn" : "ok", `Synced ${fmtRelTime(state.meta.generated_at_utc)}`);
+          }
         }
       } catch (err) {
-        setSyncBadge("err", "Feed not found (local mode?)");
+        if (!state.isSyncing) setSyncBadge("err", "Feed not found (local mode?)");
         state.meta = null;
         state.fixtures = [];
+      } finally {
+        setTimeout(() => setReloadLoading(false), 350);
       }
       updateLeagueDropdown();
       render();
+    }
+
+    async function triggerCloudSync() {
+      const { repo, workflow, branch, token } = state.ghConfig;
+      if (!repo || !repo.includes("/") || !token) {
+        openSourceModal();
+        $("ghSaveMsg").textContent = "Add your repo and token first to trigger Run Sync.";
+        return;
+      }
+
+      const prevTimestamp = state.meta?.generated_at_utc || null;
+      setCloudSyncLoading(true, "Dispatching…");
+      setSyncBadge("sync", "Triggering GitHub Actions…");
+
+      try {
+        const dispatchUrl = `https://api.github.com/repos/${repo}/actions/workflows/${encodeURIComponent(workflow || "update_fixtures.yml")}/dispatches`;
+        const resp = await fetch(dispatchUrl, {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${token}`,
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ ref: branch || "main" })
+        });
+
+        if (resp.status !== 204) {
+          let errMsg = `HTTP ${resp.status}`;
+          try {
+            const j = await resp.json();
+            if (j && j.message) errMsg = j.message;
+          } catch {}
+          throw new Error(errMsg);
+        }
+
+        // Poll fixtures.json every 10s (up to 3 minutes) waiting for a newer timestamp
+        setCloudSyncLoading(true, "Running…");
+        setSyncBadge("sync", "Workflow running · waiting for update…");
+
+        const maxAttempts = 18;
+        let updated = false;
+        for (let i = 1; i <= maxAttempts; i++) {
+          await new Promise((r) => setTimeout(r, 10000));
+          setSyncBadge("sync", `Syncing on GitHub… (${i * 10}s)`);
+          try {
+            const checkResp = await fetch(`./data/fixtures.json?t=${Date.now()}`, { cache: "no-store" });
+            if (checkResp.ok) {
+              const data = await checkResp.json();
+              const newTs = data?.meta?.generated_at_utc || null;
+              if (newTs && newTs !== prevTimestamp) {
+                state.sourceMode = "live";
+                state.meta = data.meta;
+                state.fixtures = Array.isArray(data.fixtures) ? data.fixtures : [];
+                updateLeagueDropdown();
+                render();
+                updated = true;
+                break;
+              }
+            }
+          } catch {}
+        }
+
+        setCloudSyncLoading(false);
+        if (updated) {
+          setSyncBadge("ok", `Synced ${fmtRelTime(state.meta.generated_at_utc)}`);
+        } else {
+          setSyncBadge("warn", "Still deploying · click Reload Feed shortly");
+        }
+      } catch (err) {
+        setCloudSyncLoading(false);
+        setSyncBadge("err", `Sync failed: ${err.message}`);
+      }
     }
 
     function activateDemo() {
@@ -1689,6 +1932,20 @@
     document.addEventListener("click", () => closeLeagueMenu());
 
     $("refreshBtn").addEventListener("click", loadLiveFeed);
+    $("runSyncBtn").addEventListener("click", triggerCloudSync);
+    $("saveGhConfigBtn").addEventListener("click", () => {
+      state.ghConfig = {
+        repo: $("ghRepoInput").value.trim(),
+        workflow: $("ghWorkflowInput").value.trim() || "update_fixtures.yml",
+        branch: $("ghBranchInput").value.trim() || "main",
+        token: $("ghTokenInput").value.trim()
+      };
+      saveGhConfig(state.ghConfig);
+      updateActionsLink();
+      $("ghSaveMsg").textContent = "Saved ✓";
+      setTimeout(() => { $("ghSaveMsg").textContent = ""; }, 1800);
+    });
+
     $("modalRefreshBtn").addEventListener("click", () => { closeSourceModal(); loadLiveFeed(); });
     $("exitDemoBtn").addEventListener("click", loadLiveFeed);
     $("sourceBtn").addEventListener("click", openSourceModal);
@@ -1711,6 +1968,7 @@
     dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
     dz.addEventListener("drop", (e) => { e.preventDefault(); dz.classList.remove("drag"); handleFile(e.dataTransfer.files[0]); });
 
+    updateActionsLink();
     loadLiveFeed();
   </script>
 </body>
